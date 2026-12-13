@@ -1,8 +1,16 @@
 """Views for /jobs (Week 1) and /fetch, /tasks, /sources (Week 2)."""
 
+from celery.result import AsyncResult
+
+from rest_framework.response import Response
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import api_view
-from .models import Job
+from rest_framework import status
+from django.db.models import Count
+
+from jobs import sources
+from jobs.tasks import fetch_all_sources, fetch_source
+from .models import FetchRun, Job
 from .serializers import JobSerializer
 
 
@@ -50,7 +58,24 @@ def start_fetch(request):
     - Return right away with status=202. Never wait for the task here.
     Interview topic: why 202 Accepted and not 200 OK?
     """
-    raise NotImplementedError("TODO Week 2: start_fetch")
+    source = request.query_params.get("source", "all").lower().strip()
+
+    if source != "all" and source not in sources.SOURCES:
+        return Response(
+            {"detail": "Unknown source"},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if source == "all":
+        task = fetch_all_sources.delay()
+    else:
+        task = fetch_source.delay(source)
+
+    return Response(
+        {"task_id": task.id, "source": source},
+        status=status.HTTP_202_ACCEPTED,
+    )
+    
 
 
 @api_view(["GET"])
@@ -62,7 +87,16 @@ def task_status(request, task_id):
     result only when state == "SUCCESS" (else null). Never send the raw error text
     of a FAILURE to the client: it can leak internal details.
     """
-    raise NotImplementedError("TODO Week 2: task_status")
+    res = AsyncResult(task_id)
+
+    return Response(
+        {
+            "task_id": task_id,
+            "state": res.state,
+            "result": res.result if res.state == "SUCCESS" else None,
+        },
+        status=status.HTTP_200_OK,
+    )
 
 
 @api_view(["GET"])
@@ -74,4 +108,25 @@ def list_sources(request):
                              .distinct("source")   (PostgreSQL-only DISTINCT ON)
     - include every name in sources.SOURCES, even with 0 jobs and no runs
     """
-    raise NotImplementedError("TODO Week 2: list_sources")
+    jobs_per_source = {
+        j["source"]: j["n"]
+        for j in Job.objects.values("source").annotate(n=Count("id"))
+    }
+    latest_run_per_source = {
+        r.source: r
+        for r in FetchRun.objects.order_by("source", "-started_at").distinct("source")
+    }
+
+    sources_list = []
+    for name in sources.SOURCES:
+        run = latest_run_per_source.get(name)
+        sources_list.append(
+            {
+                "name": name,
+                "jobs": jobs_per_source.get(name, 0),
+                "last_run_at": run.started_at if run else None,
+                "last_status": run.status if run else None,
+            }
+        )
+
+    return Response(sources_list, status=status.HTTP_200_OK)

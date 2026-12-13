@@ -24,7 +24,8 @@ ALIASES = {
 
 def normalize_skill(name: str) -> str:
     """Lowercase, strip spaces, and map aliases ("Postgres" -> "postgresql")."""
-    raise NotImplementedError("TODO Week 2: normalize_skill")
+    name = name.lower().strip()
+    return ALIASES.get(name, name)
 
 
 def extract_skills(text: str) -> list[str]:
@@ -34,4 +35,16 @@ def extract_skills(text: str) -> list[str]:
     every word. Use whole-word regex matching: re.search(rf"\\b{re.escape(s)}\\b", ...)
     "c++" and "node.js" contain symbols that \\b does not handle well. Test them.
     """
-    raise NotImplementedError("TODO Week 2: extract_skills")
+    import re
+    if not text:
+        return []
+
+    found = set()
+    all_terms = KNOWN_SKILLS | set(ALIASES.keys())
+
+    for skill in all_terms:
+        pattern = rf"(?<![\w.+#]){re.escape(skill)}(?![\w+#])"
+        if re.search(pattern, text, flags=re.IGNORECASE):
+            found.add(normalize_skill(skill))
+
+    return sorted(found)

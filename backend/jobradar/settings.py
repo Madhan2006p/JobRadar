@@ -89,7 +89,10 @@ USE_TZ = True
 STATIC_URL = "static/"
 
 # ---------------- CORS (the frontend runs on port 5500) ----------------
-CORS_ALLOWED_ORIGINS = env("CORS_ALLOWED_ORIGINS", "http://localhost:5500").split(",")
+# Browsers treat localhost and 127.0.0.1 as different origins, so allow both.
+CORS_ALLOWED_ORIGINS = env(
+    "CORS_ALLOWED_ORIGINS", "http://localhost:5500,http://127.0.0.1:5500"
+).split(",")
 
 # ---------------- Django REST Framework ----------------
 REST_FRAMEWORK = {
@@ -113,15 +116,15 @@ REST_FRAMEWORK = {
 REDIS_URL = env("REDIS_URL", "redis://localhost:6379/0")
 
 # TODO Week 2: Celery reads every setting that starts with CELERY_
-# CELERY_BROKER_URL = REDIS_URL
-# CELERY_RESULT_BACKEND = REDIS_URL
-# CELERY_TIMEZONE = TIME_ZONE
-# CELERY_BEAT_SCHEDULE = {
-#     "fetch-all-sources": {
-#         "task": "jobs.tasks.fetch_all_sources",
-#         "schedule": int(env("FETCH_EVERY_MINUTES", "60")) * 60,
-#     },
-# }
+CELERY_BROKER_URL = REDIS_URL
+CELERY_RESULT_BACKEND = REDIS_URL
+CELERY_TIMEZONE = TIME_ZONE
+CELERY_BEAT_SCHEDULE = {
+    "fetch-all-sources": {
+        "task": "jobs.tasks.fetch_all_sources",
+        "schedule": int(env("FETCH_EVERY_MINUTES", "60")) * 60,
+    },
+}
 
 # TODO Week 3: use Redis as Django's cache (built into Django, no extra package)
 # CACHES = {

@@ -52,9 +52,9 @@ class JobSerializer(serializers.ModelSerializer):
 
 
 # TODO Week 2
-# class SourceSerializer(serializers.Serializer):
-#     """One item of GET /sources (not a model, so a plain Serializer)."""
-#     name = serializers.CharField()
-#     jobs = serializers.IntegerField()
-#     last_run_at = serializers.DateTimeField(allow_null=True)
-#     last_status = serializers.CharField(allow_null=True)
+class SourceSerializer(serializers.Serializer):
+    """One item of GET /sources (not a model, so a plain Serializer)."""
+    name = serializers.CharField()
+    jobs = serializers.IntegerField()
+    last_run_at = serializers.DateTimeField(allow_null=True)
+    last_status = serializers.CharField(allow_null=True)

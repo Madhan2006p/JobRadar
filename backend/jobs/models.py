@@ -67,3 +67,22 @@ class Job(models.Model):
 #
 #     class Meta:
 #         indexes = [models.Index(fields=["source", "-started_at"])]
+
+class FetchRun(models.Model):
+    """One row per Celery fetch: a log for debugging and for GET /sources."""
+
+    class Status(models.TextChoices):
+        RUNNING = "running"
+        SUCCESS = "success"
+        FAILED = "failed"
+
+    source = models.CharField(max_length=50)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.RUNNING)
+    jobs_found = models.IntegerField(default=0)
+    jobs_new = models.IntegerField(default=0)
+    error = models.TextField(blank=True, default="")
+    started_at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["source", "-started_at"])]
